@@ -18,7 +18,7 @@ namespace SignLanguageLearner.HandTracking
         [SerializeField] private string _signLabel = "A";
         [SerializeField] private string _samplesFileName = "sign_samples.json";
         [SerializeField] private KeyCode _recordKey = KeyCode.Space;
-        [SerializeField] private bool _showDebugOverlay = true;
+        [SerializeField] private bool _showDebugOverlay = false;
 
         private SignSampleDatabase _database = new SignSampleDatabase();
         private string _statusMessage = "Ready";

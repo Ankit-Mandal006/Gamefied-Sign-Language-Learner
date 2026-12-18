@@ -134,8 +134,16 @@ namespace SignLanguageLearner.HandTracking
             string path = SamplesFilePath;
             if (!File.Exists(path))
             {
-                _database = new SignSampleDatabase();
-                return;
+                string streamingPath = Path.Combine(Application.streamingAssetsPath, _samplesFileName);
+                if (File.Exists(streamingPath))
+                {
+                    path = streamingPath;
+                }
+                else
+                {
+                    _database = new SignSampleDatabase();
+                    return;
+                }
             }
 
             try
