@@ -373,6 +373,96 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+--- !u!1 &709121472
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 709121476}
+  - component: {fileID: 709121475}
+  - component: {fileID: 709121474}
+  - component: {fileID: 709121473}
+  m_Layer: 0
+  m_Name: SignLingoApp
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &709121473
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 709121472}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 610d2bb408c6af54ab5656ffa3c66efe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _canvas: {fileID: 588629176}
+  _handTracker: {fileID: 1993490565}
+  _staticRecognizer: {fileID: 1993490568}
+  _dynamicRecognizer: {fileID: 1993490570}
+  _demoPlayer: {fileID: 709121475}
+  _webcamViewRect: {fileID: 1306364509}
+  _audio: {fileID: 709121474}
+  _passConfidence: 0.42
+  _holdDurationSeconds: 0.9
+  _holdDecayRate: 1.25
+--- !u!114 &709121474
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 709121472}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4524cda558fc66c4c813017124ff6e75, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &709121475
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 709121472}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9904d805737a1e4888ff01829a0a2ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _dynamicRecognizer: {fileID: 1993490570}
+  _textureSize: 512
+  _stageOrigin: {x: 500, y: 500, z: 0}
+  _stageBackground: {r: 0.08, g: 0.14, b: 0.18, a: 1}
+  _loopDurationSeconds: 2
+  _loopPauseSeconds: 0.45
+  _mirrorHorizontally: 1
+  _isSlowMotion: 0
+  _isPaused: 0
+  _autoSway: 1
+--- !u!4 &709121476
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 709121472}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &963194225
 GameObject:
   m_ObjectHideFlags: 0
@@ -636,6 +726,7 @@ GameObject:
   - component: {fileID: 1993490570}
   - component: {fileID: 1993490569}
   - component: {fileID: 1993490571}
+  - component: {fileID: 1993490572}
   m_Layer: 0
   m_Name: HandTrackerService
   m_TagString: Untagged
@@ -687,7 +778,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1993490564}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 215b6b05524d716469b61e71555d0c73, type: 3}
   m_Name: 
@@ -721,7 +812,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1993490564}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5662abc0e7366934aa7f8126c74b0115, type: 3}
   m_Name: 
@@ -746,11 +837,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _handTrackerService: {fileID: 1993490565}
-  _samplesFileName: dynamic_sign_samples.json
-  _windowSize: 25
-  _minFramesToEvaluate: 10
-  _minConfidenceThreshold: 0.55
+  _samplesFileName: curriculum_sign_samples.json
+  _fallbackSamplesFileName: dynamic_sign_samples.json
+  _windowSize: 20
+  _minFramesToEvaluate: 8
+  _minConfidenceThreshold: 0.42
   _distanceSensitivity: 2
+  _evaluationIntervalSeconds: 0.18
+  _liveSmoothingAlpha: 0.45
+  _zAxisWeight: 0.35
 --- !u!114 &1993490571
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -758,7 +853,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1993490564}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02caca9cc631c794eaaa7c26d7a808ca, type: 3}
   m_Name: 
@@ -766,6 +861,42 @@ MonoBehaviour:
   _staticRecognizer: {fileID: 1993490568}
   _dynamicRecognizer: {fileID: 1993490570}
   _fontSize: 36
+--- !u!114 &1993490572
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1993490564}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 069de36a5f363d945afcc4f7fb28c584, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _staticRecognizer: {fileID: 1993490568}
+  _dynamicRecognizer: {fileID: 1993490570}
+  _levels:
+  - levelName: 'Level 1: Basics'
+    targetSigns:
+    - hello
+    - yes
+    - no
+    - thank you
+    - please
+    xpRewardPerSign: 25
+    pointsPerSign: 100
+  - levelName: 'Level 2: Common Words'
+    targetSigns:
+    - help
+    - go
+    - who
+    - what
+    - good
+    xpRewardPerSign: 35
+    pointsPerSign: 150
+  _passConfidence: 0.35
+  _holdDurationSeconds: 1.2
+  _holdDecayRate: 1.5
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -775,3 +906,4 @@ SceneRoots:
   - {fileID: 588629173}
   - {fileID: 1202158247}
   - {fileID: 1993490566}
+  - {fileID: 709121476}

@@ -73,6 +73,42 @@ namespace SignLanguageLearner.HandTracking
             new Vector3[21]
         };
         private bool _hasNewResult;
+        private bool _isCameraPaused;
+
+        /// <summary>
+        /// True when webcam capture/tracking is paused (e.g., on menus or MCQ cards).
+        /// </summary>
+        public bool IsCameraPaused => _isCameraPaused;
+
+        /// <summary>
+        /// Pauses webcam frame processing to save CPU/battery on non-camera screens.
+        /// </summary>
+        public void PauseCamera()
+        {
+            _isCameraPaused = true;
+            if (_webCamTexture != null && _webCamTexture.isPlaying)
+            {
+                _webCamTexture.Pause();
+            }
+            lock (_resultLock)
+            {
+                _pendingHandCount = 0;
+                _hasNewResult = false;
+            }
+            DetectedHandCount = 0;
+        }
+
+        /// <summary>
+        /// Resumes webcam frame processing when returning to a camera signing screen.
+        /// </summary>
+        public void ResumeCamera()
+        {
+            _isCameraPaused = false;
+            if (_webCamTexture != null && !_webCamTexture.isPlaying)
+            {
+                _webCamTexture.Play();
+            }
+        }
 
         private void Start()
         {
@@ -176,7 +212,7 @@ namespace SignLanguageLearner.HandTracking
 
             while (true)
             {
-                if (!_webCamTexture.didUpdateThisFrame)
+                if (_isCameraPaused || !_webCamTexture.didUpdateThisFrame)
                 {
                     yield return null;
                     continue;
