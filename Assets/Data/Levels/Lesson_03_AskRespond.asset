@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69f7e34f71dd29e4fac89754681e1702, type: 3}
+  m_Name: Lesson_03_AskRespond
+  m_EditorClassIdentifier: 
+  id: u1_l1
+  sceneName: Level03_AskRespond
+  unitIndex: 1
+  unitTitle: UNIT 2
+  unitDescription: Everyday Feelings
+  accentColor: {r: 0.11, g: 0.69, b: 0.965, a: 1}
+  accentLipColor: {r: 0.078, g: 0.518, b: 0.722, a: 1}
+  title: Ask & Respond
+  subtitle: Help, Sorry, Good
+  xpReward: 25
+  focusSigns:
+  - help
+  - sorry
+  - good
+  exercises:
+  - type: 0
+    prompt: Which ASL sign is this?
+    targetSign: help
+    choices:
+    - Where
+    - Help
+    - Go
+    - Hello
+    correctChoiceIndex: 1
+    sequenceSigns: []
+    tip: Follow the colored finger tips and motion trail.
+  - type: 1
+    prompt: Sign "Help"
+    targetSign: help
+    choices: []
+    correctChoiceIndex: 0
+    sequenceSigns: []
+    tip: Watch the 3D hand loop, then mirror it on your webcam.
+  - type: 0
+    prompt: Which ASL sign is this?
+    targetSign: sorry
+    choices:
+    - Name
+    - Help
+    - No
+    - Sorry
+    correctChoiceIndex: 3
+    sequenceSigns: []
+    tip: Follow the colored finger tips and motion trail.
+  - type: 1
+    prompt: Sign "Sorry"
+    targetSign: sorry
+    choices: []
+    correctChoiceIndex: 0
+    sequenceSigns: []
+    tip: Use Slow-Mo (0.5x) or drag the 3D hand to inspect finger curl.
+  - type: 2
+    prompt: Recall "Good"
+    targetSign: good
+    choices: []
+    correctChoiceIndex: 0
+    sequenceSigns: []
+    tip: Try from memory first! Tap Peek if you need a hint.
+  - type: 3
+    prompt: Sign the sequence
+    targetSign: help
+    choices: []
+    correctChoiceIndex: 0
+    sequenceSigns:
+    - help
+    - sorry
+    tip: Lock in each sign one by one to complete the chain!

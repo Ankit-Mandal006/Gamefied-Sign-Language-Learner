@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69f7e34f71dd29e4fac89754681e1702, type: 3}
+  m_Name: Lesson_01_SayHello
+  m_EditorClassIdentifier: 
+  id: u0_l1
+  sceneName: Level01_SayHello
+  unitIndex: 0
+  unitTitle: UNIT 1
+  unitDescription: Greetings & Basics
+  accentColor: {r: 0.345, g: 0.8, b: 0.008, a: 1}
+  accentLipColor: {r: 0.275, g: 0.639, b: 0.008, a: 1}
+  title: Say Hello
+  subtitle: Hello, Yes, No
+  xpReward: 25
+  focusSigns:
+  - hello
+  - yes
+  - no
+  exercises:
+  - type: 0
+    prompt: Which ASL sign is this?
+    targetSign: hello
+    choices:
+    - When
+    - Name
+    - Why
+    - Hello
+    correctChoiceIndex: 3
+    sequenceSigns: []
+    tip: Follow the colored finger tips and motion trail.
+  - type: 1
+    prompt: Sign "Hello"
+    targetSign: hello
+    choices: []
+    correctChoiceIndex: 0
+    sequenceSigns: []
+    tip: Watch the 3D hand loop, then mirror it on your webcam.
+  - type: 0
+    prompt: Which ASL sign is this?
+    targetSign: yes
+    choices:
+    - Yes
+    - Water
+    - Home
+    - Hello
+    correctChoiceIndex: 0
+    sequenceSigns: []
+    tip: Follow the colored finger tips and motion trail.
+  - type: 1
+    prompt: Sign "Yes"
+    targetSign: yes
+    choices: []
+    correctChoiceIndex: 0
+    sequenceSigns: []
+    tip: Use Slow-Mo (0.5x) or drag the 3D hand to inspect finger curl.
+  - type: 2
+    prompt: Recall "No"
+    targetSign: no
+    choices: []
+    correctChoiceIndex: 0
+    sequenceSigns: []
+    tip: Try from memory first! Tap Peek if you need a hint.
+  - type: 3
+    prompt: Sign the sequence
+    targetSign: hello
+    choices: []
+    correctChoiceIndex: 0
+    sequenceSigns:
+    - hello
+    - yes
+    tip: Lock in each sign one by one to complete the chain!

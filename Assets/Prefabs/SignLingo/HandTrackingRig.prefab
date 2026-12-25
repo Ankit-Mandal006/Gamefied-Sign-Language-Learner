@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8820426283519747132
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3453225175772196460}
+  - component: {fileID: 7102220920107235174}
+  - component: {fileID: 9144523163590912992}
+  - component: {fileID: 8438464914283185955}
+  m_Layer: 0
+  m_Name: HandTrackingRig
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3453225175772196460
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8820426283519747132}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7102220920107235174
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8820426283519747132}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1d8e5e91fe4f15459ad4743cfb336f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _webcamRawImage: {fileID: 0}
+  _aspectRatioFitter: {fileID: 0}
+  _requestedWidth: 1280
+  _requestedHeight: 720
+  _requestedFps: 30
+  _modelAssetPath: hand_landmarker.bytes
+  _numHands: 2
+  _minHandDetectionConfidence: 0.5
+  _minHandPresenceConfidence: 0.5
+  _minTrackingConfidence: 0.5
+--- !u!114 &9144523163590912992
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8820426283519747132}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3a81f6b07f38ac4cbe5dda63cf46eb9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _handTrackerService: {fileID: 7102220920107235174}
+  _samplesFileName: sign_samples.json
+  _minConfidenceThreshold: 0.55
+  _distanceSensitivity: 2.5
+--- !u!114 &8438464914283185955
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8820426283519747132}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1dc13be99f818140a399d9a4996e573, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _handTrackerService: {fileID: 7102220920107235174}
+  _samplesFileName: curriculum_sign_samples.json
+  _fallbackSamplesFileName: dynamic_sign_samples.json
+  _windowSize: 20
+  _minFramesToEvaluate: 8
+  _minConfidenceThreshold: 0.42
+  _distanceSensitivity: 2
+  _evaluationIntervalSeconds: 0.18
+  _liveSmoothingAlpha: 0.45
+  _zAxisWeight: 0.35

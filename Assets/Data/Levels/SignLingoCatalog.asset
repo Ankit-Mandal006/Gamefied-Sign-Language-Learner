@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: SignLingoCatalog
+  m_EditorClassIdentifier: Assembly-CSharp:SignLanguageLearner.Duolingo:UnitCatalogAsset
+  homeSceneName: HomeScene
+  dictionarySceneName: DictionaryScene
+  lessons:
+  - {fileID: 11400000, guid: 01115608c89df45448c8bb5d886abdef, type: 2}
+  - {fileID: 11400000, guid: 06d0e2a4c1d09b04389d0d79e86bc76e, type: 2}
+  - {fileID: 11400000, guid: 83b723f69fee89c4ba3a48a80667e838, type: 2}
+  - {fileID: 11400000, guid: c6693140705077f459769d2087903cb5, type: 2}
+  - {fileID: 11400000, guid: 5e9d66f4de664424a818b3bff97fe2a9, type: 2}
+  - {fileID: 11400000, guid: 8ce3cfe99336f3a44b65899758451d01, type: 2}
+  - {fileID: 11400000, guid: cb4d22c3a0b98e14ba5290b3f2b1b663, type: 2}
+  - {fileID: 11400000, guid: 45c2cbecd4aede6449ec7d8471f4e440, type: 2}
+  - {fileID: 11400000, guid: ff293768db9cbd44baf4a9ceb044bcfd, type: 2}
+  - {fileID: 11400000, guid: 68541f35e8967aa49bf6502853341794, type: 2}
+  - {fileID: 11400000, guid: 86444a863df687e4086e8b6fb40c1859, type: 2}
+  - {fileID: 11400000, guid: e78e377f7dc6c814493db6d45ae4ec84, type: 2}
