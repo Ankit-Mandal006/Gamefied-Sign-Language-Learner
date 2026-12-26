@@ -37,7 +37,13 @@ namespace SignLanguageLearner.HandTracking
                 handScale = Mathf.Max(0.01f, Vector3.Distance(raw[0][0], raw[0][9]))
             };
             HandLandmarkNormalizer.Normalize(raw[0], frame.hand0Landmarks);
-            if (count == 2) HandLandmarkNormalizer.Normalize(raw[1], frame.hand1Landmarks);
+            if (count == 2)
+            {
+                HandLandmarkNormalizer.Normalize(raw[1], frame.hand1Landmarks);
+                // Use a common scale independent of MediaPipe's hand ordering.
+                frame.handScale = Mathf.Max(0.01f, 0.5f *
+                    (Vector3.Distance(raw[0][0], raw[0][9]) + Vector3.Distance(raw[1][0], raw[1][9])));
+            }
             return frame;
         }
     }

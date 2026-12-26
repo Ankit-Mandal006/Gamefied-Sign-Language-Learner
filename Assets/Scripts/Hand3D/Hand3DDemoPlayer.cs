@@ -175,6 +175,12 @@ namespace SignLanguageLearner.Hand3D
             _keyframeRecognizer = keyframeRecognizer;
         }
 
+        public void HideHands()
+        {
+            _rig0?.SetActive(false);
+            _rig1?.SetActive(false);
+        }
+
         /// <summary>
         /// Directly previews a list of manually captured SignKeyframes in the locked-front 3D hand window.
         /// </summary>

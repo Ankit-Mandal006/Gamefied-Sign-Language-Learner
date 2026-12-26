@@ -22,6 +22,9 @@ namespace SignLanguageLearner.Duolingo
         private Vector2 _scroll;
         private bool _testing;
         private bool _typing;
+        private int _captureHands = 1;
+        private bool _livePreview;
+        private readonly List<SignKeyframe> _livePreviewFrames = new List<SignKeyframe>(1);
         private GUIStyle _title, _heading, _body, _small, _button, _field;
         private Texture2D _pixel;
         private Texture2D _skeletonTexture;
@@ -64,6 +67,21 @@ namespace SignLanguageLearner.Duolingo
 
         private void Update()
         {
+            if (_livePreview)
+            {
+                if (_tracker.DetectedHandCount == _captureHands)
+                {
+                    var frame = SignKeyframeCapture.FromTracker(_tracker);
+                    if (frame != null)
+                    {
+                        if (_captureHands == 2) OrderHands(frame, null);
+                        _livePreviewFrames.Clear();
+                        _livePreviewFrames.Add(frame);
+                        _player.PlayKeyframes("Live", _livePreviewFrames);
+                    }
+                }
+                else _player.HideHands();
+            }
             if (_typing) return;
             if (Input.GetKeyDown(KeyCode.K)) Capture();
             if (Input.GetKeyDown(KeyCode.Return) && _draft.Count > 0) Save();
@@ -76,15 +94,18 @@ namespace SignLanguageLearner.Duolingo
             _input = _word;
             _draft.Clear();
             _testing = false;
+            _livePreview = false;
             _recognizer.SetActiveLabels(new[] { _word });
             if (_recognizer.TryGetKeyframes(_word, out var saved))
             {
                 _draft.AddRange(saved);
+                _captureHands = saved.Exists(frame => frame != null && frame.handCount >= 2) ? 2 : 1;
                 _player.PlayKeyframes(_word, _draft);
                 _status = "Saved frames loaded. Clear to record again, or test the sign.";
             }
             else
             {
+                _captureHands = 1;
                 _player.PlayKeyframes(_word, _draft);
                 _status = "Form the first pose and press K or Capture.";
             }
@@ -93,17 +114,72 @@ namespace SignLanguageLearner.Duolingo
         private void Capture()
         {
             if (_draft.Count >= _maxFrames) { _status = "Frame limit reached. Save or undo a frame."; return; }
+            int detected = _tracker != null ? _tracker.DetectedHandCount : 0;
+            if (detected != _captureHands)
+            {
+                _status = _captureHands == 2
+                    ? "Show both hands clearly before capturing this frame."
+                    : "Show one hand for a one-hand frame, or select 2 hands.";
+                return;
+            }
             var frame = SignKeyframeCapture.FromTracker(_tracker);
             if (frame == null) { _status = "No hand detected. Check the camera view."; return; }
+            if (_captureHands == 2)
+            {
+                OrderHands(frame, _draft.Count > 0 ? _draft[_draft.Count - 1] : null);
+            }
             _draft.Add(frame);
             _testing = false;
+            _livePreview = false;
             _player.PlayKeyframes(_word, _draft);
-            _status = $"Captured frame {_draft.Count}. Capture another pose or save.";
+            _status = $"Captured frame {_draft.Count} with {_captureHands} hand(s). Capture another pose or save.";
+        }
+
+        private static void OrderHands(SignKeyframe frame, SignKeyframe previous)
+        {
+            // MediaPipe may reorder detections. Preserve wrist continuity in recordings.
+            bool swap = previous == null || previous.handCount != 2
+                ? frame.wrist0.x > frame.wrist1.x
+                : Vector3.Distance(previous.wrist0, frame.wrist1) + Vector3.Distance(previous.wrist1, frame.wrist0) <
+                  Vector3.Distance(previous.wrist0, frame.wrist0) + Vector3.Distance(previous.wrist1, frame.wrist1);
+            if (!swap) return;
+            var landmarks = frame.hand0Landmarks;
+            frame.hand0Landmarks = frame.hand1Landmarks;
+            frame.hand1Landmarks = landmarks;
+            var wrist = frame.wrist0;
+            frame.wrist0 = frame.wrist1;
+            frame.wrist1 = wrist;
+        }
+
+        private void SetPreviewLive(bool live)
+        {
+            _livePreview = live;
+            if (!live) _player.PlayKeyframes(_word, _draft);
+        }
+
+        private void SetCaptureHands(int count)
+        {
+            if (_captureHands == count) return;
+            if (_draft.Count > 0)
+            {
+                _status = "Clear the draft before changing the hand count.";
+                return;
+            }
+            _captureHands = count;
+            _testing = false;
+            _livePreview = count == 2;
+            _status = count == 2 ? "Show both hands in the camera, then capture." : "Show one hand, then capture.";
         }
 
         private void Save()
         {
             if (_draft.Count == 0) { _status = "Capture at least one frame first."; return; }
+            if (_draft.Exists(frame => frame == null || frame.handCount != _captureHands ||
+                (_captureHands == 2 && (frame.hand1Landmarks == null || frame.hand1Landmarks.Length < 21))))
+            {
+                _status = "Frames have different hand counts. Clear and record again.";
+                return;
+            }
             _recognizer.UpsertSignAndSave(_word, _draft);
             _recognizer.SetActiveLabels(new[] { _word });
             _testing = true;
@@ -112,6 +188,7 @@ namespace SignLanguageLearner.Duolingo
 
         private void Undo()
         {
+            _livePreview = false;
             if (_draft.Count > 0) _draft.RemoveAt(_draft.Count - 1);
             _testing = false;
             _player.PlayKeyframes(_word, _draft);
@@ -120,6 +197,7 @@ namespace SignLanguageLearner.Duolingo
 
         private void Clear()
         {
+            _livePreview = _captureHands == 2;
             _draft.Clear();
             _testing = false;
             _player.PlayKeyframes(_word, _draft);
@@ -264,18 +342,33 @@ namespace SignLanguageLearner.Duolingo
             GUI.Label(new Rect(862, 98, 380, 28), "3D preview · front view", _heading);
             var preview = new Rect(926, 130, 250, 250);
             if (_player.OutputTexture != null) GUI.DrawTexture(preview, _player.OutputTexture, ScaleMode.ScaleToFit);
-            GUI.Label(new Rect(862, 384, 378, 20), "Estimated depth from camera landmarks", _small);
+            var previewColor = GUI.color;
+            GUI.color = _livePreview ? Accent : Color.white;
+            if (GUI.Button(new Rect(862, 381, 118, 26), "Live 3D", _button)) SetPreviewLive(true);
+            GUI.color = !_livePreview ? Accent : Color.white;
+            if (GUI.Button(new Rect(986, 381, 130, 26), "Recorded", _button)) SetPreviewLive(false);
+            GUI.color = previewColor;
+            GUI.Label(new Rect(1123, 384, 118, 20),
+                _livePreview && _tracker.DetectedHandCount != _captureHands ? $"Show {_captureHands} hand(s)" : "Front view", _small);
 
             Box(new Rect(430, 426, 826, 265), Panel);
-            GUI.Label(new Rect(446, 437, 510, 30), $"Train: {_word}", _heading);
-            GUI.Label(new Rect(965, 439, 270, 24), $"Frames {_draft.Count}/{_maxFrames}", _small);
+            GUI.Label(new Rect(446, 437, 310, 30), $"Train: {_word}", _heading);
+            GUI.Label(new Rect(756, 439, 65, 24), "Hands", _small);
+            var oldButtonColor = GUI.color;
+            GUI.color = _captureHands == 1 ? Accent : Color.white;
+            if (GUI.Button(new Rect(820, 436, 104, 30), "1 hand", _button)) SetCaptureHands(1);
+            GUI.color = _captureHands == 2 ? Accent : Color.white;
+            if (GUI.Button(new Rect(930, 436, 104, 30), "2 hands", _button)) SetCaptureHands(2);
+            GUI.color = oldButtonColor;
+            GUI.Label(new Rect(1045, 439, 190, 24), $"Frames {_draft.Count}/{_maxFrames}", _small);
             for (int i = 0; i < _maxFrames; i++)
             {
                 var r = new Rect(446 + i * (790f / _maxFrames), 475, 790f / _maxFrames - 6, 32);
                 Box(r, i < _draft.Count ? Accent : Bg);
                 var old = GUI.color;
                 GUI.color = i < _draft.Count ? Color.black : Muted;
-                GUI.Label(r, $"  Frame {i + 1}", _body);
+                string hands = i < _draft.Count ? $" · {_draft[i].handCount}H" : "";
+                GUI.Label(r, $"  F{i + 1}{hands}", _body);
                 GUI.color = old;
             }
             if (GUI.Button(new Rect(446, 518, 155, 38), "Capture (K)", _button)) Capture();
