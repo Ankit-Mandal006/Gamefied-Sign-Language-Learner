@@ -20,12 +20,12 @@ MonoBehaviour:
   accentColor: {r: 0.345, g: 0.8, b: 0.008, a: 1}
   accentLipColor: {r: 0.275, g: 0.639, b: 0.008, a: 1}
   title: Say Hello
-  subtitle: Hello, Yes, No
+  subtitle: Hello, Yes, Where
   xpReward: 25
   focusSigns:
   - hello
   - yes
-  - no
+  - where
   exercises:
   - type: 0
     prompt: Which ASL sign is this?
@@ -64,8 +64,8 @@ MonoBehaviour:
     sequenceSigns: []
     tip: Use Slow-Mo (0.5x) or drag the 3D hand to inspect finger curl.
   - type: 2
-    prompt: Recall "No"
-    targetSign: no
+    prompt: Recall "Where"
+    targetSign: where
     choices: []
     correctChoiceIndex: 0
     sequenceSigns: []

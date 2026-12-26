@@ -47,8 +47,36 @@ namespace SignLanguageLearner.HandTracking
         public string SamplesFilePath => Path.Combine(Application.persistentDataPath, _samplesFileName);
 
         private SignSampleDatabase _database = new SignSampleDatabase();
+        private HashSet<string> _activeLabelFilter;
         private readonly Vector3[] _liveHand0 = new Vector3[21];
         private readonly Vector3[] _liveHand1 = new Vector3[21];
+
+        /// <summary>
+        /// Restricts static recognition to only the given sign labels (case-insensitive).
+        /// Pass null to match all loaded samples, or an empty collection to match none.
+        /// </summary>
+        public void SetActiveLabels(IEnumerable<string> labels)
+        {
+            if (labels == null)
+            {
+                _activeLabelFilter = null;
+            }
+            else
+            {
+                var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var label in labels)
+                {
+                    if (!string.IsNullOrWhiteSpace(label))
+                    {
+                        set.Add(label.Trim());
+                    }
+                }
+                _activeLabelFilter = set;
+            }
+
+            PredictedSign = "None";
+            Confidence = 0f;
+        }
 
         private void Awake()
         {
@@ -78,6 +106,11 @@ namespace SignLanguageLearner.HandTracking
             {
                 SignSample sample = _database.samples[s];
                 if (sample.hand0Landmarks == null || sample.hand0Landmarks.Length < 21)
+                {
+                    continue;
+                }
+
+                if (_activeLabelFilter != null && !_activeLabelFilter.Contains(sample.label))
                 {
                     continue;
                 }

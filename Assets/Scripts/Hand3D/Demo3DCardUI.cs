@@ -34,6 +34,9 @@ namespace SignLanguageLearner.Hand3D
         [SerializeField] private Image _mirrorBtnFace;
         [SerializeField] private TextMeshProUGUI _mirrorBtnText;
 
+        [SerializeField] private Button _viewAngleBtn;
+        [SerializeField] private TextMeshProUGUI _viewAngleBtnText;
+
         private bool _listenersWired;
 
         public Hand3DDemoPlayer DemoPlayer => _demoPlayer;
@@ -102,7 +105,25 @@ namespace SignLanguageLearner.Hand3D
             if (_badgeText != null)
             {
                 bool fallback = _demoPlayer != null && _demoPlayer.IsPlayingFallback;
-                _badgeText.text = fallback ? "HINT POSE" : badgeWhenRecorded;
+                int hands = _demoPlayer != null ? _demoPlayer.CurrentHandCount : 1;
+                if (fallback)
+                {
+                    _badgeText.text = "HINT POSE";
+                }
+                else if (hands >= 2)
+                {
+                    _badgeText.text = "2 HANDS";
+                }
+                else
+                {
+                    _badgeText.text = badgeWhenRecorded;
+                }
+
+                var bg = _badgeText.transform.parent != null ? _badgeText.transform.parent.GetComponent<Image>() : null;
+                if (bg != null)
+                {
+                    bg.color = hands >= 2 ? DuolingoUITheme.Orange : DuolingoUITheme.Blue;
+                }
             }
 
             RefreshControls();
@@ -134,6 +155,16 @@ namespace SignLanguageLearner.Hand3D
             if (_mirrorBtnFace != null)
             {
                 _mirrorBtnFace.color = _demoPlayer.IsMirrored ? DuolingoUITheme.Blue : DuolingoUITheme.SurfaceAlt;
+            }
+
+            if (_viewAngleBtn != null)
+            {
+                _viewAngleBtn.gameObject.SetActive(!_demoPlayer.IsFrontLocked);
+            }
+
+            if (_viewAngleBtnText != null)
+            {
+                _viewAngleBtnText.text = $"VIEW: {_demoPlayer.GetViewAngleShortLabel()}";
             }
         }
 
@@ -168,6 +199,16 @@ namespace SignLanguageLearner.Hand3D
                 {
                     if (_audio != null) _audio.PlayTap();
                     if (_demoPlayer != null) _demoPlayer.ToggleMirror();
+                    RefreshControls();
+                });
+            }
+
+            if (_viewAngleBtn != null)
+            {
+                _viewAngleBtn.onClick.AddListener(() =>
+                {
+                    if (_audio != null) _audio.PlayTap();
+                    if (_demoPlayer != null) _demoPlayer.CycleViewAngle();
                     RefreshControls();
                 });
             }

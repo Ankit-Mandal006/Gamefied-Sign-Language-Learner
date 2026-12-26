@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SignLanguageLearner.Hand3D;
 using SignLanguageLearner.HandTracking;
 using TMPro;
@@ -21,13 +22,14 @@ namespace SignLanguageLearner.Duolingo
 
         [Header("Tracking & 3D Services")]
         [SerializeField] private HandTrackerService _handTracker;
+        [SerializeField] private KeyframeSignRecognizer _keyframeRecognizer;
         [SerializeField] private GestureRecognizer _staticRecognizer;
         [SerializeField] private DynamicGestureRecognizer _dynamicRecognizer;
         [SerializeField] private Hand3DDemoPlayer _demoPlayer;
         [SerializeField] private DuolingoAudioFX _audio;
 
         [Header("Gameplay Tuning")]
-        [SerializeField, Range(0f, 1f)] private float _passConfidence = 0.42f;
+        [SerializeField, Range(0f, 1f)] private float _passConfidence = 0.45f;
         [SerializeField] private float _holdDurationSeconds = 0.9f;
         [SerializeField] private float _holdDecayRate = 1.25f;
 
@@ -100,19 +102,29 @@ namespace SignLanguageLearner.Duolingo
         private bool _awaitingContinue;
         private bool _isComplete;
         private float _completeAnimTime;
+        private string _recognitionTarget;
+        private readonly List<string> _automatedLabels = new List<string>();
 
         private void Awake()
         {
             _progress.Load();
+
+            if (_keyframeRecognizer == null && _handTracker != null)
+            {
+                _keyframeRecognizer = _handTracker.gameObject.GetComponent<KeyframeSignRecognizer>()
+                    ?? _handTracker.gameObject.AddComponent<KeyframeSignRecognizer>();
+            }
+            if (_keyframeRecognizer != null) _keyframeRecognizer.BindTracker(_handTracker);
 
             if (_audio == null)
             {
                 _audio = GetComponent<DuolingoAudioFX>() ?? gameObject.AddComponent<DuolingoAudioFX>();
             }
 
-            if (_demoPlayer != null && _dynamicRecognizer != null)
+            if (_demoPlayer != null)
             {
-                _demoPlayer.SetRecognizer(_dynamicRecognizer);
+                if (_dynamicRecognizer != null) _demoPlayer.SetRecognizer(_dynamicRecognizer);
+                if (_keyframeRecognizer != null) _demoPlayer.SetKeyframeRecognizer(_keyframeRecognizer);
             }
 
             if (_demoCard != null)
@@ -206,7 +218,17 @@ namespace SignLanguageLearner.Duolingo
             HideFeedbackDrawer();
             UpdateHeartsUI();
 
-            _dynamicRecognizer?.SetActiveLabels(_runtimeLesson.focusSigns);
+            _recognitionTarget = null;
+            _keyframeRecognizer?.SetActiveLabels(Array.Empty<string>());
+            // Automated samples are only eligible for words without a manual recording.
+            _automatedLabels.Clear();
+            if (_runtimeLesson.focusSigns != null)
+            {
+                foreach (string word in _runtimeLesson.focusSigns)
+                    if (!string.IsNullOrWhiteSpace(word) && !HasManualSign(word))
+                        _automatedLabels.Add(word);
+            }
+            SetAutomatedRecognition(false);
             LoadCurrentExercise();
         }
 
@@ -225,7 +247,15 @@ namespace SignLanguageLearner.Duolingo
             }
 
             string target = GetCurrentTargetSign(ex);
-            GetBestPrediction(out string predicted, out float confidence);
+            if (!string.Equals(_recognitionTarget, target, StringComparison.OrdinalIgnoreCase))
+            {
+                _recognitionTarget = target;
+                _keyframeRecognizer?.SetActiveLabels(HasManualSign(target)
+                    ? new[] { target } : Array.Empty<string>());
+                SetAutomatedRecognition(!HasManualSign(target));
+                _holdProgress = 0f;
+            }
+            GetBestPrediction(target, out string predicted, out float confidence);
 
             bool isMatch = !string.IsNullOrEmpty(target) &&
                            string.Equals(predicted, target, StringComparison.OrdinalIgnoreCase) &&
@@ -233,16 +263,31 @@ namespace SignLanguageLearner.Duolingo
 
             if (_detectPillText != null && _detectPillBg != null)
             {
-                bool hasHand = _handTracker != null && _handTracker.IsHandDetected;
-                if (!hasHand)
+                int detectedHands = _handTracker != null ? _handTracker.DetectedHandCount : 0;
+                int requiredHands = GetRequiredHands(target);
+
+                if (detectedHands == 0)
                 {
-                    _detectPillText.text = "Show your hand in view";
+                    _detectPillText.text = requiredHands >= 2 ? "Show BOTH hands in view" : "Show your hand in view";
                     _detectPillBg.color = DuolingoUITheme.SurfaceAlt;
+                }
+                else if (requiredHands >= 2 && detectedHands < 2)
+                {
+                    _detectPillText.text = $"Show BOTH hands ({detectedHands}/2 visible)";
+                    _detectPillBg.color = DuolingoUITheme.Orange;
                 }
                 else if (isMatch)
                 {
                     _detectPillText.text = $"MATCH: {DefaultCurriculum.Cap(predicted)} ({confidence:P0})";
                     _detectPillBg.color = DuolingoUITheme.GreenLip;
+                }
+                else if (_keyframeRecognizer != null && _keyframeRecognizer.HasSign(target) && _keyframeRecognizer.GetCurrentStep(target) > 0)
+                {
+                    int curStep = _keyframeRecognizer.GetCurrentStep(target);
+                    int totSteps = _keyframeRecognizer.GetTotalSteps(target);
+                    float left = _keyframeRecognizer.GetStepTimeRemaining(target);
+                    _detectPillText.text = $"Step {curStep}/{totSteps} locked! Next frame ({left:F1}s)";
+                    _detectPillBg.color = DuolingoUITheme.Orange;
                 }
                 else if (predicted != "None")
                 {
@@ -251,14 +296,17 @@ namespace SignLanguageLearner.Duolingo
                 }
                 else
                 {
-                    _detectPillText.text = "Tracking hand... hold target sign";
+                    _detectPillText.text = requiredHands >= 2 ? "Tracking 2 hands... hold target sign" : "Tracking hand... hold target sign";
                     _detectPillBg.color = new Color32(42, 62, 74, 255);
                 }
             }
 
             if (isMatch)
             {
-                _holdProgress = Mathf.Clamp01(_holdProgress + Time.deltaTime / Mathf.Max(0.15f, _holdDurationSeconds));
+                // A completed manual sequence already includes every timed checkpoint.
+                bool completedSequence = HasManualSign(target) && _keyframeRecognizer.GetTotalSteps(target) > 1;
+                _holdProgress = completedSequence ? 1f :
+                    Mathf.Clamp01(_holdProgress + Time.deltaTime / Mathf.Max(0.15f, _holdDurationSeconds));
             }
             else if (_holdProgress > 0f)
             {
@@ -276,6 +324,8 @@ namespace SignLanguageLearner.Duolingo
         private void LoadCurrentExercise()
         {
             var ex = _runtimeLesson.exercises[_exerciseIndex];
+            _recognitionTarget = null;
+            SetAutomatedRecognition(false);
             _sequenceIndex = 0;
             _holdProgress = 0f;
             _hintPeeking = false;
@@ -314,17 +364,24 @@ namespace SignLanguageLearner.Duolingo
             }
             else
             {
-                _handTracker?.ResumeCamera();
-                if (_mcqArea != null) _mcqArea.SetActive(false);
-                if (_signArea != null) _signArea.SetActive(true);
-                if (_skipButton != null) _skipButton.gameObject.SetActive(true);
-
                 if (_webcamViewRect != null && _webcamSlot != null)
                 {
                     _webcamViewRect.SetParent(_webcamSlot, false);
                     DuolingoUITheme.Stretch(_webcamViewRect);
                     _webcamViewRect.gameObject.SetActive(true);
+
+                    if (_handTracker != null)
+                    {
+                        _handTracker.BindDisplay(
+                            _webcamViewRect.GetComponent<RawImage>(),
+                            _webcamViewRect.GetComponent<AspectRatioFitter>());
+                    }
                 }
+
+                _handTracker?.ResumeCamera();
+                if (_mcqArea != null) _mcqArea.SetActive(false);
+                if (_signArea != null) _signArea.SetActive(true);
+                if (_skipButton != null) _skipButton.gameObject.SetActive(true);
 
                 string target = GetCurrentTargetSign(ex);
                 if (ex.type == ExerciseType.GuidedSign)
@@ -584,18 +641,57 @@ namespace SignLanguageLearner.Duolingo
             return ex.targetSign;
         }
 
-        private void GetBestPrediction(out string bestSign, out float bestConf)
+        private bool HasManualSign(string sign) => _keyframeRecognizer != null && _keyframeRecognizer.HasSign(sign);
+
+        private void SetAutomatedRecognition(bool enabled)
+        {
+            if (_staticRecognizer != null)
+            {
+                _staticRecognizer.SetActiveLabels(_automatedLabels);
+                _staticRecognizer.enabled = enabled;
+            }
+            if (_dynamicRecognizer != null)
+            {
+                _dynamicRecognizer.SetActiveLabels(_automatedLabels);
+                _dynamicRecognizer.enabled = enabled;
+            }
+        }
+
+        private int GetRequiredHands(string sign)
+        {
+            if (HasManualSign(sign) && _keyframeRecognizer.TryGetKeyframes(sign, out var frames))
+            {
+                int step = Mathf.Clamp(_keyframeRecognizer.GetCurrentStep(sign), 0, frames.Count - 1);
+                return Mathf.Clamp(frames[step].handCount, 1, 2);
+            }
+            return _dynamicRecognizer != null ? _dynamicRecognizer.GetHandCountForSign(sign) : 1;
+        }
+
+        private void GetBestPrediction(string target, out string bestSign, out float bestConf)
         {
             bestSign = "None";
             bestConf = 0f;
 
-            if (_staticRecognizer != null && _staticRecognizer.PredictedSign != "None" && _staticRecognizer.Confidence > bestConf)
+            if (HasManualSign(target))
+            {
+                // Never accept an automated prediction for a manually trained target.
+                if (string.Equals(_keyframeRecognizer.PredictedSign, target, StringComparison.OrdinalIgnoreCase))
+                {
+                    bestSign = _keyframeRecognizer.PredictedSign;
+                    bestConf = _keyframeRecognizer.Confidence;
+                }
+                return;
+            }
+
+            if (_staticRecognizer != null && _staticRecognizer.PredictedSign != "None" &&
+                !HasManualSign(_staticRecognizer.PredictedSign) && _staticRecognizer.Confidence > bestConf)
             {
                 bestSign = _staticRecognizer.PredictedSign;
                 bestConf = _staticRecognizer.Confidence;
             }
 
-            if (_dynamicRecognizer != null && _dynamicRecognizer.PredictedDynamicSign != "None" && _dynamicRecognizer.DynamicConfidence > bestConf)
+            if (_dynamicRecognizer != null && _dynamicRecognizer.PredictedDynamicSign != "None" &&
+                !HasManualSign(_dynamicRecognizer.PredictedDynamicSign) && _dynamicRecognizer.DynamicConfidence > bestConf)
             {
                 bestSign = _dynamicRecognizer.PredictedDynamicSign;
                 bestConf = _dynamicRecognizer.DynamicConfidence;

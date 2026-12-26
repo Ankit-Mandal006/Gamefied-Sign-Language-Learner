@@ -19,7 +19,7 @@ namespace SignLanguageLearner.Hand3D
 
         public void OnDrag(PointerEventData eventData)
         {
-            if (_demoPlayer == null)
+            if (_demoPlayer == null || _demoPlayer.IsFrontLocked)
             {
                 return;
             }
@@ -29,7 +29,7 @@ namespace SignLanguageLearner.Hand3D
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (_demoPlayer != null && eventData.clickCount >= 2)
+            if (_demoPlayer != null && !_demoPlayer.IsFrontLocked && eventData.clickCount >= 2)
             {
                 _demoPlayer.ResetOrbit();
             }

@@ -27,6 +27,7 @@ namespace SignLanguageLearner.Duolingo
         [SerializeField] private TextMeshProUGUI _xpText;
         [SerializeField] private TextMeshProUGUI _heartsText;
         [SerializeField] private Button _dictionaryButton;
+        [SerializeField] private Button _trainerButton;
 
         [Header("Daily Goal UI")]
         [SerializeField] private TextMeshProUGUI _dailyGoalText;
@@ -49,6 +50,21 @@ namespace SignLanguageLearner.Duolingo
             if (_dictionaryButton != null)
             {
                 _dictionaryButton.onClick.AddListener(OpenDictionaryScene);
+                if (_trainerButton == null)
+                {
+                    var copy = Instantiate(_dictionaryButton.gameObject, _dictionaryButton.transform.parent, false);
+                    copy.name = "TrainerButton";
+                    var rect = copy.GetComponent<RectTransform>();
+                    rect.anchoredPosition = new Vector2(-184, 0);
+                    var view = copy.GetComponent<TactileButtonView>();
+                    if (view != null) view.SetStyle("TRAIN", DuolingoUITheme.Green, DuolingoUITheme.GreenLip, Color.white);
+                    _trainerButton = copy.GetComponent<Button>();
+                }
+            }
+
+            if (_trainerButton != null)
+            {
+                _trainerButton.onClick.AddListener(OpenTrainerScene);
             }
         }
 
@@ -79,6 +95,15 @@ namespace SignLanguageLearner.Duolingo
             string sceneName = _catalog != null && !string.IsNullOrWhiteSpace(_catalog.dictionarySceneName)
                 ? _catalog.dictionarySceneName
                 : "DictionaryScene";
+            SceneManager.LoadScene(sceneName);
+        }
+
+        public void OpenTrainerScene()
+        {
+            if (_audio != null) _audio.PlayTap();
+            string sceneName = _catalog != null && !string.IsNullOrWhiteSpace(_catalog.trainerSceneName)
+                ? _catalog.trainerSceneName
+                : "TrainerScene";
             SceneManager.LoadScene(sceneName);
         }
 

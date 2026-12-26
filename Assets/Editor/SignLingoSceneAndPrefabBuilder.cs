@@ -84,7 +84,11 @@ namespace SignLanguageLearner.EditorTools
                 buildScenes.Add(new EditorBuildSettingsScene(levelPath, true));
             }
 
-            // 5. Register all 14 scenes in Build Settings
+            SignTrainingSceneBuilder.CreateSceneAsset();
+            buildScenes.Add(new EditorBuildSettingsScene(SignTrainingSceneBuilder.ScenePath, true));
+            SignTrainingSceneBuilder.AddHomeButton();
+
+            // Register the generated scenes in Build Settings
             EditorBuildSettings.scenes = buildScenes.ToArray();
             AssetDatabase.SaveAssets();
 
@@ -250,11 +254,13 @@ namespace SignLanguageLearner.EditorTools
             dso.FindProperty("_fallbackSamplesFileName").stringValue = "dynamic_sign_samples.json";
             dso.FindProperty("_windowSize").intValue = 20;
             dso.FindProperty("_minFramesToEvaluate").intValue = 8;
-            dso.FindProperty("_minConfidenceThreshold").floatValue = 0.42f;
-            dso.FindProperty("_distanceSensitivity").floatValue = 2.0f;
-            dso.FindProperty("_evaluationIntervalSeconds").floatValue = 0.18f;
+            dso.FindProperty("_minConfidenceThreshold").floatValue = 0.45f;
+            dso.FindProperty("_distanceSensitivity").floatValue = 2.8f;
+            dso.FindProperty("_minWinnerMargin").floatValue = 0.045f;
+            dso.FindProperty("_velocityWeight").floatValue = 0.45f;
+            dso.FindProperty("_evaluationIntervalSeconds").floatValue = 0.16f;
             dso.FindProperty("_liveSmoothingAlpha").floatValue = 0.45f;
-            dso.FindProperty("_zAxisWeight").floatValue = 0.35f;
+            dso.FindProperty("_zAxisWeight").floatValue = 0.30f;
             dso.ApplyModifiedProperties();
 
             var gso = new SerializedObject(root.GetComponent<GestureRecognizer>());
@@ -436,9 +442,10 @@ namespace SignLanguageLearner.EditorTools
             hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = true;
 
-            var slowBtn = CreateTactileBtn("SlowBtn", controls, "0.5x SLOW", DuolingoUITheme.SurfaceAlt, DuolingoUITheme.Border, DuolingoUITheme.TextPrimary, 12f, 3f, false);
-            var pauseBtn = CreateTactileBtn("PauseBtn", controls, "PAUSE", DuolingoUITheme.SurfaceAlt, DuolingoUITheme.Border, DuolingoUITheme.TextPrimary, 12f, 3f, false);
-            var mirrorBtn = CreateTactileBtn("MirrorBtn", controls, "MIRROR: ON", DuolingoUITheme.Blue, DuolingoUITheme.BlueLip, Color.white, 12f, 3f, false);
+            var slowBtn = CreateTactileBtn("SlowBtn", controls, "0.5x SLOW", DuolingoUITheme.SurfaceAlt, DuolingoUITheme.Border, DuolingoUITheme.TextPrimary, 11f, 3f, false);
+            var pauseBtn = CreateTactileBtn("PauseBtn", controls, "PAUSE", DuolingoUITheme.SurfaceAlt, DuolingoUITheme.Border, DuolingoUITheme.TextPrimary, 11f, 3f, false);
+            var mirrorBtn = CreateTactileBtn("MirrorBtn", controls, "MIRROR: ON", DuolingoUITheme.Blue, DuolingoUITheme.BlueLip, Color.white, 11f, 3f, false);
+            var viewBtn = CreateTactileBtn("ViewAngleBtn", controls, "VIEW: 3/4", DuolingoUITheme.SurfaceAlt, DuolingoUITheme.Border, DuolingoUITheme.TextPrimary, 11f, 3f, false);
 
             var cardUI = card.gameObject.AddComponent<Demo3DCardUI>();
             var so = new SerializedObject(cardUI);
@@ -455,6 +462,8 @@ namespace SignLanguageLearner.EditorTools
             so.FindProperty("_mirrorBtn").objectReferenceValue = mirrorBtn.button;
             so.FindProperty("_mirrorBtnFace").objectReferenceValue = mirrorBtn.faceImage;
             so.FindProperty("_mirrorBtnText").objectReferenceValue = mirrorBtn.labelText;
+            so.FindProperty("_viewAngleBtn").objectReferenceValue = viewBtn.button;
+            so.FindProperty("_viewAngleBtnText").objectReferenceValue = viewBtn.labelText;
             so.ApplyModifiedProperties();
 
             return SaveAndDestroy(card.gameObject, $"{PrefabsDir}/Demo3DCard.prefab");

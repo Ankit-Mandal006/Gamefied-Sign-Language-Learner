@@ -563,7 +563,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8890944498343259196}
-  - component: {fileID: 236372130125647411}
+  - component: {fileID: 8315064266217848363}
   m_Layer: 5
   m_Name: LessonNode
   m_TagString: Untagged
@@ -592,7 +592,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 700, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &236372130125647411
+--- !u!114 &8315064266217848363
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

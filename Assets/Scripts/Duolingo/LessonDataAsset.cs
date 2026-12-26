@@ -50,6 +50,7 @@ namespace SignLanguageLearner.Duolingo
     {
         public string homeSceneName = "HomeScene";
         public string dictionarySceneName = "DictionaryScene";
+        public string trainerSceneName = "TrainerScene";
         public List<LessonDataAsset> lessons = new List<LessonDataAsset>();
 
         public List<string> GetAllUniqueWords()

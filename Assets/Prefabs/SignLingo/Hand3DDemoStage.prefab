@@ -48,9 +48,11 @@ MonoBehaviour:
   _dynamicRecognizer: {fileID: 0}
   _textureSize: 512
   _stageOrigin: {x: 500, y: 500, z: 0}
-  _stageBackground: {r: 0.07, g: 0.13, b: 0.17, a: 1}
+  _stageBackground: {r: 0.06, g: 0.11, b: 0.15, a: 1}
   _loopDurationSeconds: 2
   _loopPauseSeconds: 0.45
+  _zDepthScale: 1.25
+  _defaultViewAngle: 0
   _mirrorHorizontally: 1
   _isSlowMotion: 0
   _isPaused: 0

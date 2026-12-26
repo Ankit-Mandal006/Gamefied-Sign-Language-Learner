@@ -45,6 +45,12 @@ namespace SignLanguageLearner.Duolingo
 
         private void Start()
         {
+            if (_demoPlayer != null)
+            {
+                var keys = _demoPlayer.gameObject.GetComponent<KeyframeSignRecognizer>()
+                    ?? _demoPlayer.gameObject.AddComponent<KeyframeSignRecognizer>();
+                _demoPlayer.SetKeyframeRecognizer(keys);
+            }
             if (_demoPlayer != null && _dynamicRecognizer != null)
             {
                 _demoPlayer.SetRecognizer(_dynamicRecognizer);

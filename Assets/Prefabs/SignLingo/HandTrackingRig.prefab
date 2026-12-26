@@ -89,8 +89,11 @@ MonoBehaviour:
   _fallbackSamplesFileName: dynamic_sign_samples.json
   _windowSize: 20
   _minFramesToEvaluate: 8
-  _minConfidenceThreshold: 0.42
-  _distanceSensitivity: 2
-  _evaluationIntervalSeconds: 0.18
+  _minConfidenceThreshold: 0.45
+  _distanceSensitivity: 2.8
+  _minWinnerMargin: 0.045
+  _velocityWeight: 0.45
+  _relativeHandOffsetWeight: 0.14
+  _evaluationIntervalSeconds: 0.16
   _liveSmoothingAlpha: 0.45
-  _zAxisWeight: 0.35
+  _zAxisWeight: 0.3

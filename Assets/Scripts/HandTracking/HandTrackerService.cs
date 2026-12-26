@@ -15,9 +15,14 @@ namespace SignLanguageLearner.HandTracking
     /// <summary>
     /// Captures the webcam onto a 2D UI RawImage (mirrored horizontally, aspect-ratio matched)
     /// and runs MediaPipe HandLandmarker in LIVE_STREAM mode, exposing detection state and 21 normalized landmarks.
+    /// Uses a shared persistent WebCamTexture so OS camera hardware stays alive cleanly across scene loads.
     /// </summary>
     public class HandTrackerService : MonoBehaviour
     {
+        // Shared across scene transitions so Windows/Android doesn't lock the webcam when reloading levels
+        private static WebCamTexture _sharedWebCamTexture;
+        private static bool _quitHookRegistered;
+
         [Header("UI References")]
         [SerializeField] private RawImage _webcamRawImage;
         [SerializeField] private AspectRatioFitter _aspectRatioFitter;
@@ -59,7 +64,6 @@ namespace SignLanguageLearner.HandTracking
             new Vector3[21]
         };
 
-        private WebCamTexture _webCamTexture;
         private HandLandmarker _handLandmarker;
         private Mediapipe.Unity.Experimental.TextureFramePool _textureFramePool;
         private readonly Stopwatch _stopwatch = new Stopwatch();
@@ -74,22 +78,56 @@ namespace SignLanguageLearner.HandTracking
         };
         private bool _hasNewResult;
         private bool _isCameraPaused;
+        private volatile bool _isDisposed;
+        private bool _rawImageConfigured;
 
         /// <summary>
         /// True when webcam capture/tracking is paused (e.g., on menus or MCQ cards).
         /// </summary>
         public bool IsCameraPaused => _isCameraPaused;
+        public WebCamTexture CameraTexture => _sharedWebCamTexture;
+        public string CameraStatus { get; private set; } = "Starting camera…";
+
+        public void RetryCamera()
+        {
+            if (_trackingCoroutine != null) StopCoroutine(_trackingCoroutine);
+            _textureFramePool?.Dispose();
+            _textureFramePool = null;
+            try { _handLandmarker?.Close(); }
+            catch (Exception ex) { Debug.LogWarning($"[HandTrackerService] {ex.Message}"); }
+            _handLandmarker = null;
+            DetectedHandCount = 0;
+            lock (_resultLock) { _hasNewResult = false; _pendingHandCount = 0; }
+            ReleaseSharedWebcam();
+            _isCameraPaused = false;
+            CameraStatus = "Starting camera…";
+            _trackingCoroutine = StartCoroutine(RunTrackingLoop());
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            ReleaseSharedWebcam();
+            _quitHookRegistered = false;
+        }
 
         /// <summary>
-        /// Pauses webcam frame processing to save CPU/battery on non-camera screens.
+        /// Re-binds the webcam output to a specific UI RawImage and AspectRatioFitter (useful after scene loads).
+        /// </summary>
+        public void BindDisplay(RawImage rawImage, AspectRatioFitter aspectRatioFitter)
+        {
+            _webcamRawImage = rawImage;
+            _aspectRatioFitter = aspectRatioFitter;
+            _rawImageConfigured = false;
+            ConfigureWebcamRawImage();
+        }
+
+        /// <summary>
+        /// Pauses MediaPipe frame processing on non-camera exercises without tearing down the OS webcam handle.
         /// </summary>
         public void PauseCamera()
         {
             _isCameraPaused = true;
-            if (_webCamTexture != null && _webCamTexture.isPlaying)
-            {
-                _webCamTexture.Pause();
-            }
             lock (_resultLock)
             {
                 _pendingHandCount = 0;
@@ -99,14 +137,25 @@ namespace SignLanguageLearner.HandTracking
         }
 
         /// <summary>
-        /// Resumes webcam frame processing when returning to a camera signing screen.
+        /// Resumes webcam frame processing and ensures the RawImage texture is freshly attached.
         /// </summary>
         public void ResumeCamera()
         {
             _isCameraPaused = false;
-            if (_webCamTexture != null && !_webCamTexture.isPlaying)
+            if (_sharedWebCamTexture != null && !_sharedWebCamTexture.isPlaying)
             {
-                _webCamTexture.Play();
+                _sharedWebCamTexture.Play();
+            }
+            ConfigureWebcamRawImage();
+        }
+
+        private void Awake()
+        {
+            _isDisposed = false;
+            if (!_quitHookRegistered)
+            {
+                _quitHookRegistered = true;
+                Application.quitting += ReleaseSharedWebcam;
             }
         }
 
@@ -117,6 +166,15 @@ namespace SignLanguageLearner.HandTracking
 
         private void Update()
         {
+            // Safety net: keep the active RawImage bound if it was reassigned or lost during a scene change
+            if (!_isCameraPaused && _sharedWebCamTexture != null && _sharedWebCamTexture.width > 16)
+            {
+                if (_webcamRawImage != null && _webcamRawImage.texture != _sharedWebCamTexture)
+                {
+                    ConfigureWebcamRawImage();
+                }
+            }
+
             lock (_resultLock)
             {
                 if (_hasNewResult)
@@ -138,51 +196,117 @@ namespace SignLanguageLearner.HandTracking
 
         private void OnDestroy()
         {
+            _isDisposed = true;
+
             if (_trackingCoroutine != null)
             {
                 StopCoroutine(_trackingCoroutine);
                 _trackingCoroutine = null;
             }
 
-            if (_webCamTexture != null)
+            // Do NOT destroy _sharedWebCamTexture here so the next level scene gets instant webcam access
+            if (_webcamRawImage != null && _webcamRawImage.texture == _sharedWebCamTexture)
             {
-                if (_webCamTexture.isPlaying)
-                {
-                    _webCamTexture.Stop();
-                }
-                Destroy(_webCamTexture);
-                _webCamTexture = null;
+                _webcamRawImage.texture = null;
             }
 
             _textureFramePool?.Dispose();
             _textureFramePool = null;
 
-            _handLandmarker?.Close();
+            try
+            {
+                _handLandmarker?.Close();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[HandTrackerService] Safe close warning: {ex.Message}");
+            }
             _handLandmarker = null;
+        }
+
+        private static void ReleaseSharedWebcam()
+        {
+            if (_sharedWebCamTexture != null)
+            {
+                try
+                {
+                    if (_sharedWebCamTexture.isPlaying)
+                    {
+                        _sharedWebCamTexture.Stop();
+                    }
+                    Destroy(_sharedWebCamTexture);
+                }
+                catch
+                {
+                    // Ignore teardown errors during shutdown
+                }
+                _sharedWebCamTexture = null;
+            }
+        }
+
+        private bool EnsureSharedWebcamStarted()
+        {
+            if (_sharedWebCamTexture != null)
+            {
+                if (!_sharedWebCamTexture.isPlaying)
+                {
+                    _sharedWebCamTexture.Play();
+                }
+                return true;
+            }
+
+            if (WebCamTexture.devices.Length == 0)
+            {
+                CameraStatus = "No webcam found. Connect one and retry.";
+                Debug.LogError("[HandTrackerService] No webcam devices found.");
+                return false;
+            }
+
+            string deviceName = WebCamTexture.devices[0].name;
+            _sharedWebCamTexture = new WebCamTexture(deviceName, _requestedWidth, _requestedHeight, _requestedFps);
+            _sharedWebCamTexture.Play();
+            return true;
         }
 
         private IEnumerator RunTrackingLoop()
         {
-            if (WebCamTexture.devices.Length == 0)
+            if (!EnsureSharedWebcamStarted())
             {
-                Debug.LogError("[HandTrackerService] No webcam devices found.");
                 yield break;
             }
 
-            string deviceName = WebCamTexture.devices[0].name;
-            _webCamTexture = new WebCamTexture(deviceName, _requestedWidth, _requestedHeight, _requestedFps);
-            _webCamTexture.Play();
-
-            // Wait until the webcam starts producing valid dimensions
-            while (_webCamTexture.width <= 16 || _webCamTexture.height <= 16)
+            // Wait until the webcam produces valid dimensions (instant when reused across scenes).
+            float waitStart = Time.unscaledTime;
+            int retries = 0;
+            while (_sharedWebCamTexture != null && (_sharedWebCamTexture.width <= 16 || _sharedWebCamTexture.height <= 16))
             {
+                if (_isDisposed) yield break;
+                if (Time.unscaledTime - waitStart > 6f)
+                {
+                    // Retry once if the OS camera stalled during init
+                    if (retries++ > 0)
+                    {
+                        CameraStatus = "Camera did not start. Check permissions and retry.";
+                        ReleaseSharedWebcam();
+                        yield break;
+                    }
+                    Debug.LogWarning("[HandTrackerService] Webcam stalled initializing; retrying once...");
+                    ReleaseSharedWebcam();
+                    if (!EnsureSharedWebcamStarted()) yield break;
+                    waitStart = Time.unscaledTime;
+                }
                 yield return null;
             }
 
+            if (_isDisposed || _sharedWebCamTexture == null) yield break;
+
             ConfigureWebcamRawImage();
+            CameraStatus = "Loading hand tracking…";
 
             Mediapipe.Unity.Sample.AssetLoader.Provide(new Mediapipe.Unity.StreamingAssetsResourceManager());
             yield return Mediapipe.Unity.Sample.AssetLoader.PrepareAssetAsync(_modelAssetPath);
+
+            if (_isDisposed) yield break;
 
             var baseOptions = new BaseOptions(
                 BaseOptions.Delegate.CPU,
@@ -199,20 +323,41 @@ namespace SignLanguageLearner.HandTracking
                 resultCallback: OnHandLandmarkResult
             );
 
-            _handLandmarker = HandLandmarker.CreateFromOptions(options, GpuManager.GpuResources);
+            try
+            {
+                _handLandmarker = HandLandmarker.CreateFromOptions(options, GpuManager.GpuResources);
+            }
+            catch (Exception ex)
+            {
+                CameraStatus = "Hand tracking failed to start. Check Console and retry.";
+                Debug.LogError($"[HandTrackerService] Hand tracker initialization failed: {ex}");
+            }
+            if (_handLandmarker == null) yield break;
+            CameraStatus = "Camera and hand tracking ready";
             _textureFramePool = new Mediapipe.Unity.Experimental.TextureFramePool(
-                _webCamTexture.width,
-                _webCamTexture.height,
+                _sharedWebCamTexture.width,
+                _sharedWebCamTexture.height,
                 TextureFormat.RGBA32,
                 10
             );
 
-            _stopwatch.Start();
+            _stopwatch.Restart();
             var imageProcessingOptions = new ImageProcessingOptions(rotationDegrees: 0);
 
-            while (true)
+            while (!_isDisposed && _sharedWebCamTexture != null)
             {
-                if (_isCameraPaused || !_webCamTexture.didUpdateThisFrame)
+                if (_isCameraPaused)
+                {
+                    yield return null;
+                    continue;
+                }
+
+                if (!_sharedWebCamTexture.isPlaying)
+                {
+                    _sharedWebCamTexture.Play();
+                }
+
+                if (!_sharedWebCamTexture.didUpdateThisFrame)
                 {
                     yield return null;
                     continue;
@@ -224,9 +369,15 @@ namespace SignLanguageLearner.HandTracking
                     continue;
                 }
 
-                // Flip horizontally to match the mirrored RawImage, and vertically because Unity textures are bottom-up
-                AsyncGPUReadbackRequest req = textureFrame.ReadTextureAsync(_webCamTexture, flipHorizontally: true, flipVertically: true);
-                yield return new WaitUntil(() => req.done);
+                // Flip horizontally to match mirrored RawImage, and vertically because Unity textures are bottom-up
+                AsyncGPUReadbackRequest req = textureFrame.ReadTextureAsync(_sharedWebCamTexture, flipHorizontally: true, flipVertically: true);
+                yield return new WaitUntil(() => req.done || _isDisposed);
+
+                if (_isDisposed)
+                {
+                    textureFrame.Release();
+                    yield break;
+                }
 
                 if (req.hasError)
                 {
@@ -238,33 +389,42 @@ namespace SignLanguageLearner.HandTracking
                 Mediapipe.Image image = textureFrame.BuildCPUImage();
                 textureFrame.Release();
 
-                _handLandmarker.DetectAsync(image, _stopwatch.ElapsedMilliseconds, imageProcessingOptions);
+                if (_handLandmarker != null && !_isDisposed)
+                {
+                    _handLandmarker.DetectAsync(image, _stopwatch.ElapsedMilliseconds, imageProcessingOptions);
+                }
             }
         }
 
         private void ConfigureWebcamRawImage()
         {
-            if (_webcamRawImage == null)
+            if (_webcamRawImage == null || _sharedWebCamTexture == null || _sharedWebCamTexture.width <= 16)
             {
-                Debug.LogWarning("[HandTrackerService] _webcamRawImage is not assigned.");
                 return;
             }
 
-            _webcamRawImage.texture = _webCamTexture;
+            _webcamRawImage.texture = _sharedWebCamTexture;
             // Mirror horizontally in 2D UI space
             _webcamRawImage.uvRect = new Rect(1f, 0f, -1f, 1f);
+            _webcamRawImage.color = Color.white;
 
             if (_aspectRatioFitter != null)
             {
                 _aspectRatioFitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-                _aspectRatioFitter.aspectRatio = (float)_webCamTexture.width / _webCamTexture.height;
+                _aspectRatioFitter.aspectRatio = (float)_sharedWebCamTexture.width / _sharedWebCamTexture.height;
             }
+
+            _rawImageConfigured = true;
         }
 
         private void OnHandLandmarkResult(HandLandmarkerResult result, Mediapipe.Image image, long timestamp)
         {
+            if (_isDisposed) return;
+
             lock (_resultLock)
             {
+                if (_isDisposed) return;
+
                 if (result.handLandmarks != null && result.handLandmarks.Count > 0)
                 {
                     int handCount = Mathf.Min(2, result.handLandmarks.Count);

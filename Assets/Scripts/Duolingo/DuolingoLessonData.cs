@@ -53,35 +53,36 @@ namespace SignLanguageLearner.Duolingo
         {
             var units = new List<UnitData>
             {
+                // Each unit pairs DISTINCT handshapes (Open Palm + Fist/Pinch + Point/Y/H) so signs never collide!
                 BuildUnit(0, "UNIT 1", "Greetings & Basics",
                     new Color(0.345f, 0.800f, 0.008f), new Color(0.275f, 0.639f, 0.008f),
-                    new[] { "hello", "yes", "no", "thank you", "please" },
-                    new[] { "Say Hello", "Polite Signs" }),
+                    new[] { "hello", "yes", "where", "no", "play" },
+                    new[] { "Say Hello", "Yes, No & Play" }),
 
-                BuildUnit(1, "UNIT 2", "Everyday Feelings",
+                BuildUnit(1, "UNIT 2", "Polite & Action Signs",
                     new Color(0.110f, 0.690f, 0.965f), new Color(0.078f, 0.518f, 0.722f),
-                    new[] { "help", "sorry", "good", "bad", "love" },
-                    new[] { "Ask & Respond", "Express Yourself" }),
+                    new[] { "stop", "sorry", "sign", "thank you", "who" },
+                    new[] { "Stop & Sorry", "Thanks & Who" }),
 
-                BuildUnit(2, "UNIT 3", "Question Words",
+                BuildUnit(2, "UNIT 3", "Everyday Expressions",
                     new Color(0.808f, 0.510f, 1.000f), new Color(0.604f, 0.298f, 0.780f),
-                    new[] { "who", "what", "where", "when", "why" },
-                    new[] { "Who & What", "Where, When, Why" }),
+                    new[] { "please", "love", "go", "good", "friend" },
+                    new[] { "Please & Love", "Good Friends" }),
 
                 BuildUnit(3, "UNIT 4", "Food & Home",
                     new Color(1.000f, 0.588f, 0.000f), new Color(0.788f, 0.435f, 0.000f),
-                    new[] { "eat", "drink", "water", "home", "book" },
-                    new[] { "Food & Drink", "Around the House" }),
+                    new[] { "bad", "help", "name", "drink", "when" },
+                    new[] { "Help & Name", "Drink & When" }),
 
-                BuildUnit(4, "UNIT 5", "People & Family",
+                BuildUnit(4, "UNIT 5", "Family & Daily Words",
                     new Color(1.000f, 0.294f, 0.431f), new Color(0.780f, 0.176f, 0.302f),
-                    new[] { "friend", "family", "mother", "father", "name" },
-                    new[] { "Meet Friends", "Family Circle" }),
+                    new[] { "eat", "no", "why", "home", "play" },
+                    new[] { "Eat & Why", "Home & Play" }),
 
-                BuildUnit(5, "UNIT 6", "Daily Actions",
+                BuildUnit(5, "UNIT 6", "Learning & Review",
                     new Color(0.149f, 0.776f, 0.855f), new Color(0.078f, 0.557f, 0.627f),
-                    new[] { "learn", "sign", "go", "stop", "play" },
-                    new[] { "Learn & Sign", "On the Move" })
+                    new[] { "water", "help", "who", "book", "sorry" },
+                    new[] { "Water & Help", "Book & Review" })
             };
 
             return units;
@@ -123,8 +124,8 @@ namespace SignLanguageLearner.Duolingo
                 l1Words,
                 distractorsPool));
 
-            // Lesson 2: remaining 2 words + review of word 0
-            var l2Words = new[] { words[3], words[4], words[0] };
+            // Lesson 2: remaining 2 words + review of word 1 (keeps all 3 handshapes distinct!)
+            var l2Words = new[] { words[3], words[4], words[1] };
             unit.lessons.Add(CreateLesson(
                 $"u{unitIndex}_l2",
                 unitIndex,
